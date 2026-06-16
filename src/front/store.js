@@ -1,38 +1,79 @@
-export const initialStore=()=>{
-  return{
-    message: null,
-    todos: [
-      {
-        id: 1,
-        title: "Make the bed",
-        background: null,
-      },
-      {
-        id: 2,
-        title: "Do my homework",
-        background: null,
-      }
-    ]
-  }
-}
+export const initialStore = () => {
+    return {
+        message: null,
+        token: sessionStorage.getItem("token") || null,
+        user: null
+    };
+};
 
-export default function storeReducer(store, action = {}) {
-  switch(action.type){
-    case 'set_hello':
-      return {
-        ...store,
-        message: action.payload
-      };
-      
-    case 'add_task':
+export const actions = {
+    signup: async (email, password) => {
+        let backendUrl = import.meta.env.VITE_BACKEND_URL;
+        if (backendUrl.endsWith("/")) {
+            backendUrl = backendUrl.slice(0, -1);
+        }
+        
+        const opts = {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, password })
+        };
+        try {
+            const resp = await fetch(`${backendUrl}/api/signup`, opts);
+            if (resp.status !== 201) return false;
+            return true;
+        } catch (error) {
+            console.error(error);
+            return false;
+        }
+    },
 
-      const { id,  color } = action.payload
+    login: async (email, password, dispatch) => {
+        let backendUrl = import.meta.env.VITE_BACKEND_URL;
+        if (backendUrl.endsWith("/")) {
+            backendUrl = backendUrl.slice(0, -1);
+        }
 
-      return {
-        ...store,
-        todos: store.todos.map((todo) => (todo.id === id ? { ...todo, background: color } : todo))
-      };
-    default:
-      throw Error('Unknown action.');
-  }    
-}
+        const opts = {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, password })
+        };
+        try {
+            const resp = await fetch(`${backendUrl}/api/login`, opts);
+            if (resp.status !== 200) return false;
+            
+            const data = await resp.json();
+            sessionStorage.setItem("token", data.token);
+            dispatch({ type: "SET_TOKEN", payload: data.token });
+            return true;
+        } catch (error) {
+            console.error(error);
+            return false;
+        }
+    },
+
+    logout: (dispatch) => {
+        sessionStorage.removeItem("token");
+        dispatch({ type: "CLEAR_TOKEN" });
+    }
+};
+
+const storeReducer = (store, action) => {
+    switch (action.type) {
+        case "SET_TOKEN":
+            return {
+                ...store,
+                token: action.payload
+            };
+        case "CLEAR_TOKEN":
+            return {
+                ...store,
+                token: null
+            };
+        default:
+            return store;
+    }
+};
+
+export default storeReducer;
